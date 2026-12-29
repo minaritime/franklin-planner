@@ -17,8 +17,23 @@ export interface DayChecks {
 
 export const weekdayOf = (date: string): number => new Date(`${date}T00:00:00Z`).getUTCDay()
 
+export interface CheckGroup<T> {
+  /** 없으면 '분류 없음' */
+  readonly name?: string
+  readonly items: readonly T[]
+}
+
+/** 처음 나온 순서대로 분류별로 묶는다. '분류 없음'은 맨 끝 */
+export function groupChecks<T extends { readonly group?: string }>(items: readonly T[]): CheckGroup<T>[] {
+  const names = [...new Set(items.map((i) => i.group))]
+  const ordered = [...names.filter((n) => n !== undefined), ...names.filter((n) => n === undefined)]
+  return ordered.map((name) => ({ name, items: items.filter((i) => i.group === name) }))
+}
+
+/** 화면에 나오는 순서 (분류끼리 모아서) */
 export function liveCheckItems(items: readonly CheckItem[]): CheckItem[] {
-  return items.filter((i) => !i.deleted).sort((a, b) => a.order - b.order)
+  const sorted = items.filter((i) => !i.deleted).sort((a, b) => a.order - b.order)
+  return groupChecks(sorted).flatMap((g) => g.items)
 }
 
 const isDue = (item: CheckItem, date: string): boolean =>
@@ -32,7 +47,7 @@ export function checksForDay(data: CheckData, date: string): DayChecks {
       ? day.closedItems
       : liveCheckItems(data.checkItems)
           .filter((i) => isDue(i, date))
-          .map((i) => ({ id: i.id, title: i.title, done: day?.doneIds.includes(i.id) ?? false }))
+          .map((i) => ({ id: i.id, title: i.title, group: i.group, done: day?.doneIds.includes(i.id) ?? false }))
   return { date, items, done: items.filter((i) => i.done).length, closedAt: day?.closedAt }
 }
 
@@ -79,6 +94,21 @@ export function reorderChecks(items: readonly CheckItem[], orderedIds: readonly 
     const at = orderedIds.indexOf(item.id)
     return at < 0 || item.order === at + 1 ? item : { ...item, order: at + 1, updatedAt: now }
   })
+}
+
+/** 분류 묶음을 한 칸 위(-1)나 아래(1)로 */
+export function moveGroup(items: readonly CheckItem[], name: string, step: -1 | 1, now: number): readonly CheckItem[] {
+  const groups = groupChecks(liveCheckItems(items))
+  const at = groups.findIndex((g) => g.name === name)
+  const other = groups[at + step]
+  if (at < 0 || other?.name === undefined) return items
+  const swapped = groups.map((g, i) => (i === at ? other : i === at + step ? groups[at] : g))
+  return reorderChecks(items, swapped.flatMap((g) => g.items.map((i) => i.id)), now)
+}
+
+/** 분류 이름을 바꾼다. to 가 없으면 분류만 떼고 항목은 남긴다 */
+export function renameGroup(items: readonly CheckItem[], from: string, to: string | undefined, now: number): CheckItem[] {
+  return items.map((i) => (i.group === from && !i.deleted ? { ...i, group: to, updatedAt: now } : i))
 }
 
 const sameDays = (a: readonly number[], b: readonly number[]): boolean => a.length === b.length && a.every((d) => b.includes(d))

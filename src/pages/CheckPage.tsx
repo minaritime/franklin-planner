@@ -6,7 +6,7 @@ import CheckItemsCard from '../components/check/CheckItemsCard'
 import RecentDaysCard from '../components/check/RecentDaysCard'
 import UnclosedNotice from '../components/check/UnclosedNotice'
 import DayHeader from '../components/DayHeader'
-import { checksForDay, liveCheckItems, recentDays } from '../data/dailyCheck'
+import { checksForDay, groupChecks, liveCheckItems, recentDays } from '../data/dailyCheck'
 import { usePlanner } from '../data/store'
 import type { CheckItem } from '../data/types'
 import { navigate } from '../hooks/useHashRoute'
@@ -17,6 +17,7 @@ const goTo = (date: string): void => navigate({ page: 'check', date })
 interface ModalState {
   readonly open: boolean
   readonly item: CheckItem | null
+  readonly group?: string
   /** 열 때마다 올려서 창 내용을 새로 만든다 */
   readonly turn: number
 }
@@ -26,7 +27,8 @@ export default function CheckPage({ date }: { date: string }) {
   const today = useToday()
   const [modal, setModal] = useState<ModalState>({ open: false, item: null, turn: 0 })
   const items = useMemo(() => liveCheckItems(data.checkItems), [data.checkItems])
-  const openModal = (item: CheckItem | null): void => setModal((m) => ({ open: true, item, turn: m.turn + 1 }))
+  const groups = useMemo(() => groupChecks(items).flatMap((g) => g.name ?? []), [items])
+  const openModal = (item: CheckItem | null, group?: string): void => setModal((m) => ({ open: true, item, group, turn: m.turn + 1 }))
 
   return (
     <>
@@ -39,11 +41,18 @@ export default function CheckPage({ date }: { date: string }) {
         <Col xs={24} lg={9}>
           <Flex vertical gap={16}>
             <RecentDaysCard days={recentDays(data, today)} selected={date} onPick={goTo} />
-            <CheckItemsCard items={items} onAdd={() => openModal(null)} onEdit={openModal} />
+            <CheckItemsCard items={items} onAdd={(group) => openModal(null, group)} onEdit={(item) => openModal(item)} />
           </Flex>
         </Col>
       </Row>
-      <CheckItemModal key={modal.turn} open={modal.open} item={modal.item} onClose={() => setModal((m) => ({ ...m, open: false }))} />
+      <CheckItemModal
+        key={modal.turn}
+        open={modal.open}
+        item={modal.item}
+        defaultGroup={modal.group}
+        groups={groups}
+        onClose={() => setModal((m) => ({ ...m, open: false }))}
+      />
     </>
   )
 }

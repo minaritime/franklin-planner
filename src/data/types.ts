@@ -102,6 +102,8 @@ export interface DayNote {
 export interface CheckItem {
   readonly id: string
   readonly title: string
+  /** 하루 체크 전용 분류 이름. 할일·일정의 분류(Category)와 별개고, 없으면 '분류 없음' */
+  readonly group?: string
   /** 나오는 요일 (0=일 ~ 6=토). 없으면 매일 */
   readonly weekdays?: readonly number[]
   readonly order: number
@@ -114,6 +116,7 @@ export interface CheckItem {
 export interface ClosedCheck {
   readonly id: string
   readonly title: string
+  readonly group?: string
   readonly done: boolean
 }
 

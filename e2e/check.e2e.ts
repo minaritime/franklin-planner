@@ -6,10 +6,11 @@ test.beforeEach(async ({ page }) => {
   await page.reload()
 })
 
-async function addItem(page: Page, title: string): Promise<void> {
+async function addItem(page: Page, title: string, group = ''): Promise<void> {
   await page.getByRole('button', { name: '체크 항목 추가' }).click()
   const modal = page.getByRole('dialog', { name: '체크 항목 추가' })
   await modal.getByLabel('이름').fill(title)
+  if (group) await modal.getByLabel('분류').fill(group)
   await modal.getByRole('button', { name: '추가' }).click()
   await expect(modal).toBeHidden()
 }
@@ -83,4 +84,32 @@ test('체크 항목을 끌어 순서를 바꾸고, 요일을 고치고, 지운�
   await page.getByRole('menuitem', { name: '삭제' }).click()
   await page.getByRole('button', { name: '지우기' }).click()
   await expect(page.getByRole('button', { name: '둘째 더보기' })).toHaveCount(0)
+})
+
+test('분류를 붙이면 분류별로 나뉘어 보이고, 이름을 바꾸고 없앨 수 있다', async ({ page }) => {
+  await page.getByRole('menuitem', { name: '하루 체크' }).click()
+  await addItem(page, '문단속', '퇴근 전')
+  await addItem(page, '출결 확인', '수업 마무리')
+  await addItem(page, '컴퓨터 끄기', '퇴근 전')
+  await addItem(page, '물 마시기')
+  // 닫히는 중인 앞 메뉴는 빼고 지금 연 메뉴만
+  const openMenu = page.locator('.ant-dropdown:not(.ant-dropdown-hidden)').last()
+  const leaving = page.getByRole('region', { name: '퇴근 전' })
+  await leaving.getByRole('checkbox', { name: '문단속' }).check()
+  await expect(leaving.getByText('1/2')).toBeVisible()
+  await expect(page.getByRole('region', { name: '분류 없음' }).getByRole('checkbox')).toHaveCount(1)
+
+  await page.getByRole('button', { name: '분류 수업 마무리 더보기' }).click()
+  await openMenu.getByRole('menuitem', { name: '위로' }).click()
+  await expect(page.locator('section[aria-label]').first()).toHaveAttribute('aria-label', '수업 마무리')
+
+  await page.getByRole('button', { name: '분류 퇴근 전 더보기' }).click()
+  await openMenu.getByRole('menuitem', { name: '이름 바꾸기' }).click()
+  await page.getByRole('dialog', { name: '분류 이름 바꾸기' }).getByLabel('분류 이름').fill('마감')
+  await page.getByRole('dialog', { name: '분류 이름 바꾸기' }).getByRole('button', { name: '저장' }).click()
+  await expect(page.getByRole('region', { name: '마감' }).getByText('1/2')).toBeVisible()
+
+  await page.getByRole('button', { name: '분류 마감 더보기' }).click()
+  await openMenu.getByRole('menuitem', { name: /분류 없애기/ }).click()
+  await expect(page.getByRole('region', { name: '분류 없음' }).getByRole('checkbox')).toHaveCount(3)
 })

@@ -57,9 +57,14 @@ export function buildSampleData(day: string): PlannerData {
   ]
 
   // 어제는 마무리한 날로 둔다. 안 닫으면 계획 화면 예시에 알림이 하나 더 떠서 '못 끝낸 할일' 설명과 섞인다
-  const checkItems: CheckItem[] = ['출결 기록 확인', '내일 수업 자료 확인', '문단속'].map((title, i) => ({
+  const checkItems: CheckItem[] = [
+    { title: '출결 기록 확인', group: '수업 마무리' },
+    { title: '내일 수업 자료 확인', group: '수업 마무리' },
+    { title: '문단속', group: '퇴근 전' },
+  ].map(({ title, group }, i) => ({
     id: `sample-check-${i + 1}`,
     title,
+    group,
     order: i + 1,
     startDate: addDays(day, -10),
     updatedAt: 0,
@@ -68,7 +73,7 @@ export function buildSampleData(day: string): PlannerData {
     date,
     doneIds: checkItems.map((c) => c.id),
     closedAt: 0,
-    closedItems: checkItems.map((c) => ({ id: c.id, title: c.title, done: true })),
+    closedItems: checkItems.map((c) => ({ id: c.id, title: c.title, group: c.group, done: true })),
     updatedAt: 0,
   })
 

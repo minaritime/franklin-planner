@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checksForDay, closeDay, needsClosing, recentDays, reopenDay, reorderChecks, toggleCheck, weekdayLabel } from './dailyCheck'
+import { checksForDay, closeDay, groupChecks, liveCheckItems, moveGroup, needsClosing, recentDays, renameGroup, reopenDay, reorderChecks, toggleCheck, weekdayLabel } from './dailyCheck'
 import { mergeData } from './logic'
 import { EMPTY_DATA, type CheckItem, type PlannerData } from './types'
 import { restoreSnapshot } from './undo'
@@ -52,6 +52,28 @@ describe('하루 체크', () => {
 
   it('요일 이름', () => {
     expect([undefined, [5, 4, 3, 2, 1], [0, 1, 3]].map(weekdayLabel)).toEqual(['매일', '월~금', '월·수·일'])
+  })
+})
+
+describe('하루 체크 분류', () => {
+  const items = [item('a', 1), item('b', 2, { group: '수업' }), item('c', 3, { group: '퇴근' }), item('d', 4, { group: '수업' })]
+  const shape = (list: readonly CheckItem[]) => groupChecks(liveCheckItems(list)).map((g) => [g.name, g.items.map((i) => i.id).join('')])
+
+  it('분류끼리 모으고 분류 없음은 맨 끝에 둔다', () => {
+    expect(shape(items)).toEqual([['수업', 'bd'], ['퇴근', 'c'], [undefined, 'a']])
+  })
+
+  it('분류를 위아래로 옮기되 분류 없음 아래로는 안 간다', () => {
+    expect(shape(moveGroup(items, '퇴근', -1, 9))).toEqual([['퇴근', 'c'], ['수업', 'bd'], [undefined, 'a']])
+    expect(moveGroup(items, '퇴근', 1, 9)).toBe(items)
+  })
+
+  it('이름을 바꾸거나 분류를 없애도 항목과 마무리한 날의 기록은 남는다', () => {
+    expect(shape(renameGroup(items, '수업', '수업 끝', 9))[0]).toEqual(['수업 끝', 'bd'])
+    expect(liveCheckItems(renameGroup(items, '수업', undefined, 9))).toHaveLength(4)
+    const data = { ...base, checkItems: items }
+    const closed = { ...data, checkItems: renameGroup(items, '수업', '다른 이름', 10), checkDays: closeDay(data, DAY, 9) }
+    expect(checksForDay(closed, DAY).items[0].group).toBe('수업')
   })
 })
 

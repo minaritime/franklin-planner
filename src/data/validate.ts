@@ -117,6 +117,7 @@ export function isCheckItem(v: unknown): v is CheckItem {
     isObj(v) &&
     isStr(v.id) &&
     isStr(v.title) &&
+    optStr(v.group) &&
     (v.weekdays === undefined || (Array.isArray(v.weekdays) && v.weekdays.every(isWeekday))) &&
     isNum(v.order) &&
     isDate(v.startDate) &&
@@ -125,7 +126,7 @@ export function isCheckItem(v: unknown): v is CheckItem {
   )
 }
 
-const isClosedCheck = (v: unknown): v is ClosedCheck => isObj(v) && isStr(v.id) && isStr(v.title) && typeof v.done === 'boolean'
+const isClosedCheck = (v: unknown): v is ClosedCheck => isObj(v) && isStr(v.id) && isStr(v.title) && optStr(v.group) && typeof v.done === 'boolean'
 
 export function isCheckDay(v: unknown): v is CheckDay {
   return (
