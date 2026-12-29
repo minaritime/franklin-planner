@@ -1,4 +1,4 @@
-import type { Category, DayNote, Goal, PlanEvent, PlannerData, Repeat, Task } from './types'
+import type { Category, CheckDay, CheckItem, ClosedCheck, DayNote, Goal, PlanEvent, PlannerData, Repeat, Task } from './types'
 import { CATEGORY_COLORS } from './types'
 import { cutBadParents } from './tree'
 
@@ -112,15 +112,45 @@ export function isCategory(v: unknown): v is Category {
   )
 }
 
+export function isCheckItem(v: unknown): v is CheckItem {
+  return (
+    isObj(v) &&
+    isStr(v.id) &&
+    isStr(v.title) &&
+    (v.weekdays === undefined || (Array.isArray(v.weekdays) && v.weekdays.every(isWeekday))) &&
+    isNum(v.order) &&
+    isDate(v.startDate) &&
+    isNum(v.updatedAt) &&
+    optBool(v.deleted)
+  )
+}
+
+const isClosedCheck = (v: unknown): v is ClosedCheck => isObj(v) && isStr(v.id) && isStr(v.title) && typeof v.done === 'boolean'
+
+export function isCheckDay(v: unknown): v is CheckDay {
+  return (
+    isObj(v) &&
+    isDate(v.date) &&
+    Array.isArray(v.doneIds) &&
+    v.doneIds.every(isStr) &&
+    (v.closedAt === undefined || isNum(v.closedAt)) &&
+    (v.closedItems === undefined || (Array.isArray(v.closedItems) && v.closedItems.every(isClosedCheck))) &&
+    isNum(v.updatedAt)
+  )
+}
+
 /**
  * 바깥에서 들어온 데이터(저장값, 동기화, 가져오기 파일)를 확인한다.
  * 겉모양이 틀리면 null, 항목 중 일부만 틀리면 그 항목만 버린다.
- * categories 는 나중에 생긴 칸이라 없으면 빈 목록으로 본다.
+ * categories·checkItems·checkDays 는 나중에 생긴 칸이라 없으면 빈 목록으로 본다.
  */
 export function parsePlannerData(value: unknown): PlannerData | null {
   if (!isObj(value) || value.version !== 1) return null
   const { tasks, events, notes, goals } = value
   const categories = value.categories ?? []
+  const checkItems = value.checkItems ?? []
+  const checkDays = value.checkDays ?? []
+  if (!Array.isArray(checkItems) || !Array.isArray(checkDays)) return null
   if (!Array.isArray(tasks) || !Array.isArray(events) || !Array.isArray(notes) || !Array.isArray(goals) || !Array.isArray(categories)) {
     return null
   }
@@ -131,5 +161,7 @@ export function parsePlannerData(value: unknown): PlannerData | null {
     notes: notes.filter(isNote),
     goals: goals.filter(isGoal),
     categories: categories.filter(isCategory),
+    checkItems: checkItems.filter(isCheckItem),
+    checkDays: checkDays.filter(isCheckDay),
   }
 }

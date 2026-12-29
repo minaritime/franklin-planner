@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EMPTY_DATA, type PlannerData, type Task } from '../data/types'
-import { COLLECTIONS, createSyncEngine, hasNewerItems, itemsToPush, type CollectionName, type RemoteAdapter, type RemoteItem } from './engine'
+import { CHECK_BLOCKED_MESSAGE, COLLECTIONS, createSyncEngine, hasNewerItems, itemsToPush, type CollectionName, type RemoteAdapter, type RemoteItem } from './engine'
 
 function task(id: string, updatedAt: number, title = id): Task {
   return { id, title, note: '', priority: 'A', order: 1, status: 'todo', date: '2026-11-11', updatedAt }
@@ -178,5 +178,27 @@ describe('createSyncEngine', () => {
     server.setFail(false)
     expect(await engine.flush()).toBe(true)
     expect((server.docs.get('tasks')!.get('a') as Task).title).toBe('unsaved')
+  })
+
+  it('하루 체크 묶음이 규칙에 막혀도 나머지는 동기화하고, 못 올린 기록이 있다고 알린다', async () => {
+    const store = memoryStore({ ...EMPTY_DATA, tasks: [task('a', 1)], checkDays: [{ date: '2026-12-29', doneIds: ['x'], updatedAt: 1 }] })
+    const server = fakeServer({ tasks: [task('remote', 1)] })
+    const adapter: RemoteAdapter = {
+      ...server.adapter,
+      listen(c, onDocs, onError) {
+        if (c !== 'checkItems' && c !== 'checkDays') return server.adapter.listen(c, onDocs, onError)
+        queueMicrotask(() => onError({ code: 'permission-denied' }))
+        return () => {}
+      },
+    }
+    const statuses: [string, unknown][] = []
+    const engine = createSyncEngine({ store, adapter, delayMs: 100, onStatus: (s, e) => statuses.push([s, e]) })
+    engine.start()
+    await settle()
+    expect(store.get().tasks.map((t) => t.id).sort()).toEqual(['a', 'remote'])
+    expect(server.docs.get('tasks')!.has('a')).toBe(true)
+    expect(server.writes.flat().some((i) => i.collection === 'checkDays')).toBe(false)
+    expect(statuses.at(-1)).toEqual(['error', new Error(CHECK_BLOCKED_MESSAGE)])
+    expect(await engine.flush()).toBe(false)
   })
 })

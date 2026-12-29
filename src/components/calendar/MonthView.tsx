@@ -1,3 +1,4 @@
+import { CheckOutlined } from '@ant-design/icons'
 import { theme } from 'antd'
 import type { GlobalToken } from 'antd'
 import { placeBars, singleDayItems, sortForDay, type CalItem, type PlacedBar } from '../../data/calendarItems'
@@ -13,6 +14,8 @@ interface MonthViewProps {
   readonly items: readonly CalItem[]
   readonly categories: readonly Category[]
   readonly compact: boolean
+  /** 하루 체크를 마무리한 날 */
+  readonly closedDates: ReadonlySet<string>
   readonly drag: CalendarDrag
   readonly onOpenItem: (item: CalItem) => void
   readonly onOpenDay: (date: string) => void
@@ -125,6 +128,9 @@ function DayCell({ date, col, lanes, props, highlight }: { date: string; col: nu
         >
           {Number(date.slice(8))}
         </button>
+        {props.closedDates.has(date) && (
+          <CheckOutlined aria-label={`${date} 하루 마무리함`} style={{ fontSize: 11, marginInlineStart: 2, color: token.colorSuccess }} />
+        )}
       </div>
       {props.compact ? (
         <CompactDots items={props.items.filter((i) => i.date <= date && i.endDate >= date)} categories={props.categories} />

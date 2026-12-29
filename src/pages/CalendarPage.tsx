@@ -95,6 +95,7 @@ export default function CalendarPage({ view: routeView, date: routeDate }: Calen
     },
     [askScope, view],
   )
+  const closedDates = useMemo(() => new Set(data.checkDays.filter((c) => c.closedAt !== undefined).map((c) => c.date)), [data.checkDays])
   const drag = useCalendarDrag(onDrop)
 
   const openItem = (item: CalItem): void => {
@@ -165,6 +166,7 @@ export default function CalendarPage({ view: routeView, date: routeDate }: Calen
                 items={items}
                 categories={data.categories}
                 compact={!isWide}
+                closedDates={closedDates}
                 drag={drag}
                 onOpenItem={openItem}
                 onOpenDay={(d) => go('day', d)}

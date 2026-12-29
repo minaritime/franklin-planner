@@ -44,7 +44,7 @@ const todayCell: Finder = (root, today) => byLabel(today)(mainOf(root)) ?? mainO
 const MONTH_NOTES: readonly ScreenNote[] = [
   {
     title: '날짜 칸',
-    desc: '빈 곳을 누르면 그날로 새로 만들고, 날짜 숫자를 누르면 그날 하루 보기로 갑니다. 하루에 많으면 "+몇 개 더"로 접힙니다.',
+    desc: '빈 곳을 누르면 그날로 새로 만들고, 날짜 숫자를 누르면 그날 하루 보기로 갑니다. 하루에 많으면 "+몇 개 더"로 접힙니다. 숫자 옆 초록 ✓ 는 하루 체크를 마무리한 날입니다.',
     find: todayCell,
     wideOnly: true,
   },

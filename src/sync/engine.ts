@@ -2,8 +2,15 @@ import { mergeData } from '../data/logic'
 import type { PlannerData } from '../data/types'
 import { parsePlannerData } from '../data/validate'
 
-export const COLLECTIONS = ['tasks', 'events', 'notes', 'goals', 'categories'] as const
+export const COLLECTIONS = ['tasks', 'events', 'notes', 'goals', 'categories', 'checkItems', 'checkDays'] as const
 export type CollectionName = (typeof COLLECTIONS)[number]
+
+/** 나중에 생긴 묶음. 보안 규칙에 아직 없어 막혀도 나머지 동기화는 계속한다 */
+const OPTIONAL: ReadonlySet<CollectionName> = new Set(['checkItems', 'checkDays'])
+export const CHECK_BLOCKED_MESSAGE =
+  '하루 체크는 이 기기에만 저장되고 있습니다. Firestore 보안 규칙 목록에 checkItems, checkDays 를 추가한 뒤 플래너를 다시 열어 주세요'
+
+const isDenied = (error: unknown): boolean => String((error as { code?: unknown } | null)?.code ?? '').includes('permission-denied')
 
 interface Stamped {
   readonly updatedAt: number
@@ -31,7 +38,7 @@ export type EngineStatus = 'connecting' | 'synced' | 'saving' | 'error'
 
 export function itemId(collection: CollectionName, item: object): string {
   const record = item as { id?: string; date?: string }
-  return (collection === 'notes' ? record.date : record.id) ?? ''
+  return (collection === 'notes' || collection === 'checkDays' ? record.date : record.id) ?? ''
 }
 
 const keyOf = (collection: CollectionName, id: string): string => `${collection}/${id}`
@@ -72,12 +79,24 @@ const RETRY_MS = 10_000
 export function createSyncEngine({ store, adapter, delayMs, onStatus }: SyncEngineOptions): SyncEngine {
   const remote = new Map<CollectionName, readonly unknown[]>()
   const known = new Map<string, number>()
+  const blocked = new Set<CollectionName>()
   let unsubscribers: (() => void)[] = []
   let timer: ReturnType<typeof setTimeout> | undefined
   let pushing: Promise<void> | null = null
   let stopped = true
 
-  const ready = (): boolean => COLLECTIONS.every((c) => remote.has(c))
+  const ready = (): boolean => COLLECTIONS.every((c) => remote.has(c) || blocked.has(c))
+  const pushable = (): RemoteItem[] => itemsToPush(store.get(), known).filter((i) => !blocked.has(i.collection))
+  const reportDone = (): void => (blocked.size > 0 ? onStatus('error', new Error(CHECK_BLOCKED_MESSAGE)) : onStatus('synced'))
+
+  function onListenError(collection: CollectionName, error: unknown): void {
+    if (!OPTIONAL.has(collection) || !isDenied(error)) {
+      onStatus('error', error)
+      return
+    }
+    blocked.add(collection)
+    if (ready()) reconcile()
+  }
 
   function rememberRemote(collection: CollectionName, docs: readonly unknown[]): void {
     for (const doc of docs) {
@@ -98,9 +117,9 @@ export function createSyncEngine({ store, adapter, delayMs, onStatus }: SyncEngi
 
   async function push(): Promise<void> {
     if (stopped || !ready()) return
-    const items = itemsToPush(store.get(), known)
+    const items = pushable()
     if (items.length === 0) {
-      onStatus('synced')
+      reportDone()
       return
     }
     onStatus('saving')
@@ -108,8 +127,8 @@ export function createSyncEngine({ store, adapter, delayMs, onStatus }: SyncEngi
       await adapter.write(items)
       items.forEach((i) => known.set(keyOf(i.collection, i.id), i.data.updatedAt))
       // 올리는 사이에 또 바뀌었으면 한 번 더
-      if (itemsToPush(store.get(), known).length > 0) schedule(delayMs)
-      else onStatus('synced')
+      if (pushable().length > 0) schedule(delayMs)
+      else reportDone()
     } catch (error) {
       onStatus('error', error)
       schedule(RETRY_MS)
@@ -141,7 +160,7 @@ export function createSyncEngine({ store, adapter, delayMs, onStatus }: SyncEngi
               rememberRemote(collection, docs)
               if (ready()) reconcile()
             },
-            (error) => onStatus('error', error),
+            (error) => onListenError(collection, error),
           ),
         ),
         store.subscribe(() => {
@@ -156,7 +175,9 @@ export function createSyncEngine({ store, adapter, delayMs, onStatus }: SyncEngi
       unsubscribers = []
       remote.clear()
       known.clear()
+      blocked.clear()
     },
+    // 막힌 묶음에 못 올린 것이 있으면 false 다. 그래야 '이 기기에서 지우기'가 기록을 잃지 않는다
     async flush() {
       clearTimeout(timer)
       if (stopped || !ready()) return false

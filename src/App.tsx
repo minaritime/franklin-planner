@@ -1,4 +1,4 @@
-import { Alert, Grid, Layout, theme } from 'antd'
+import { Alert, Badge, Grid, Layout, theme } from 'antd'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import type { CalView } from './data/calendarItems'
 import { resolveCalView } from './components/calendar/calView'
@@ -12,7 +12,9 @@ import SideNav, { type PageKey } from './components/SideNav'
 import { useSyncState } from './sync/status'
 import { navigate, useHashRoute, type Route } from './hooks/useHashRoute'
 import { useToday } from './hooks/useToday'
+import { useCheckMark } from './components/check/useCheckMark'
 import CalendarPage from './pages/CalendarPage'
+import CheckPage from './pages/CheckPage'
 import DayPage from './pages/DayPage'
 import GoalsPage from './pages/GoalsPage'
 import SettingsPage from './pages/SettingsPage'
@@ -21,13 +23,15 @@ import SettingsPage from './pages/SettingsPage'
 const HELP_ABOVE_BAR = 88
 
 function go(key: PageKey): void {
-  navigate(key === 'day' ? { page: 'day', date: todayString() } : { page: key })
+  navigate(key === 'day' || key === 'check' ? { page: key, date: todayString() } : { page: key })
 }
 
 function renderPage(route: Route) {
   switch (route.page) {
     case 'day':
       return <DayPage date={route.date} />
+    case 'check':
+      return <CheckPage date={route.date} />
     case 'calendar':
       return <CalendarPage view={route.view} date={route.date} />
     case 'goals':
@@ -39,6 +43,7 @@ function renderPage(route: Route) {
 
 function BottomBar({ active }: { active: PageKey }) {
   const { token } = theme.useToken()
+  const mark = useCheckMark()
   return (
     <nav
       aria-label="화면 이동"
@@ -72,7 +77,7 @@ function BottomBar({ active }: { active: PageKey }) {
             color: item.key === active ? token.colorPrimary : token.colorTextSecondary,
           }}
         >
-          <span style={{ fontSize: 18 }}>{item.icon}</span>
+          <span style={{ fontSize: 18 }}>{item.key === 'check' ? <Badge {...mark} size="small">{item.icon}</Badge> : item.icon}</span>
           {item.label}
         </button>
       ))}
@@ -89,6 +94,7 @@ export default function App() {
   const sync = useSyncState()
   const [helpOpen, setHelpOpen] = useState(false)
   const today = useToday()
+  const checkMark = useCheckMark()
   // 설명서가 달력 보기를 바꿔 가며 설명하므로, 켤 때의 주소를 기억했다가 끌 때 되돌린다
   const helpStartHash = useRef<string | null>(null)
   const openHelp = (): void => {
@@ -118,7 +124,7 @@ export default function App() {
           width={200}
           style={{ borderRight: `1px solid ${token.colorSplit}`, position: 'sticky', top: 0, height: '100vh', overflow: 'auto' }}
         >
-          <SideNav items={NAV} active={route.page} sync={sync} onSelect={go} corner={<HelpButton onClick={openHelp} />} />
+          <SideNav items={NAV} active={route.page} sync={sync} marks={{ check: <Badge {...checkMark} size="small" /> }} onSelect={go} corner={<HelpButton onClick={openHelp} />} />
         </Layout.Sider>
       )}
       <Layout.Content style={{ padding: isWide ? 24 : '16px 16px 88px', maxWidth: 1280, width: '100%', margin: '0 auto' }}>

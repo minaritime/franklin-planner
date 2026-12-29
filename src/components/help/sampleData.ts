@@ -1,5 +1,5 @@
 import { addDays } from '../../data/logic'
-import type { Goal, PlannerData, Task } from '../../data/types'
+import type { CheckDay, CheckItem, Goal, PlannerData, Task } from '../../data/types'
 import type { Route } from '../../hooks/useHashRoute'
 
 const GOAL_ID = 'sample-goal'
@@ -56,6 +56,22 @@ export function buildSampleData(day: string): PlannerData {
     { id: 'sample-value', kind: 'value', title: '학생이 스스로 공부하는 힘', description: '답을 알려 주기보다 묻기', updatedAt: 0 },
   ]
 
+  // 어제는 마무리한 날로 둔다. 안 닫으면 계획 화면 예시에 알림이 하나 더 떠서 '못 끝낸 할일' 설명과 섞인다
+  const checkItems: CheckItem[] = ['출결 기록 확인', '내일 수업 자료 확인', '문단속'].map((title, i) => ({
+    id: `sample-check-${i + 1}`,
+    title,
+    order: i + 1,
+    startDate: addDays(day, -10),
+    updatedAt: 0,
+  }))
+  const closedDay = (date: string): CheckDay => ({
+    date,
+    doneIds: checkItems.map((c) => c.id),
+    closedAt: 0,
+    closedItems: checkItems.map((c) => ({ id: c.id, title: c.title, done: true })),
+    updatedAt: 0,
+  })
+
   return {
     version: 1,
     tasks,
@@ -75,6 +91,11 @@ export function buildSampleData(day: string): PlannerData {
     ],
     notes: [{ date: day, text: '상담 때 수학 진도 질문이 많았음', updatedAt: 0 }],
     goals,
+    checkItems,
+    checkDays: [
+      ...[-6, -5, -4, -2, -1].map((n) => closedDay(addDays(day, n))),
+      { date: day, doneIds: ['sample-check-1'], updatedAt: 0 },
+    ],
     categories: [
       { id: WORK, name: '학원', color: 'blue', order: 1, updatedAt: 0 },
       { id: ME, name: '개인', color: 'green', order: 2, updatedAt: 0 },
@@ -84,7 +105,7 @@ export function buildSampleData(day: string): PlannerData {
 
 /** 예시를 어느 날 기준으로 만들지. 지금 보고 있는 날(달)에 맞춰야 화면에 예시가 보인다 */
 export function sampleAnchor(route: Route, today: string): string {
-  if (route.page === 'day') return route.date
+  if (route.page === 'day' || route.page === 'check') return route.date
   if (route.page === 'calendar' && route.date) {
     const month = route.date.slice(0, 7)
     if (route.view !== 'month') return route.date

@@ -72,6 +72,35 @@ const DAY_NOTES: readonly ScreenNote[] = [
   },
 ]
 
+const CHECK_NOTES: readonly ScreenNote[] = [
+  ...NAV_NOTES,
+  {
+    title: '날짜 옮기기',
+    desc: '전날, 오늘, 다음날로 넘기거나 달력에서 날짜를 골라 그날의 하루 체크를 엽니다.',
+    find: (root) => byLabel('전날')(root)?.parentElement ?? null,
+  },
+  {
+    title: '하루 체크',
+    desc: '그날 확인할 항목이 매일 빈 칸으로 새로 나옵니다. 확인한 줄을 누르면 체크됩니다.',
+    find: byCard('하루 체크'),
+  },
+  {
+    title: '하루 마무리',
+    desc: '확인이 끝나면 눌러 그날을 닫습니다. 마무리하지 않은 날은 다음 날 화면 위에 알림이 나오고, 마무리한 날은 월 달력에 초록 ✓ 가 붙습니다.',
+    find: byButton('하루 마무리'),
+  },
+  {
+    title: '최근 7일',
+    desc: '✓ 는 마무리한 날, 숫자는 아직 안 닫은 날의 체크 수, - 는 확인할 항목이 없던 날입니다. 누르면 그날로 갑니다.',
+    find: byCard('최근 7일'),
+  },
+  {
+    title: '체크 항목',
+    desc: '+ 로 항목을 더하고 나올 요일을 정합니다. 왼쪽 손잡이를 끌면 순서가 바뀌고, 줄 끝 더보기에서 수정하거나 지웁니다.',
+    find: byCard('체크 항목'),
+  },
+]
+
 const GOAL_NOTES: readonly ScreenNote[] = [
   ...NAV_NOTES,
   {
@@ -109,6 +138,7 @@ const SETTINGS_NOTES: readonly ScreenNote[] = [
 
 const SCREEN_NOTES: Readonly<Record<Exclude<PageKey, 'calendar'>, readonly ScreenNote[]>> = {
   day: DAY_NOTES,
+  check: CHECK_NOTES,
   goals: GOAL_NOTES,
   settings: SETTINGS_NOTES,
 }

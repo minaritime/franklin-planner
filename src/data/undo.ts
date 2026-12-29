@@ -1,4 +1,4 @@
-import type { PlannerData } from './types'
+import type { CheckDay, PlannerData } from './types'
 
 type Item = { readonly updatedAt: number; readonly deleted?: boolean }
 
@@ -29,6 +29,7 @@ const softDelete = <T extends Item>(item: T, now: number): T => ({ ...item, dele
  */
 export function restoreSnapshot(current: PlannerData, before: PlannerData, after: PlannerData, now: number): PlannerData {
   const clearNote = <T extends { text: string; updatedAt: number }>(n: T, t: number): T => ({ ...n, text: '', updatedAt: t })
+  const clearDay = (c: CheckDay, t: number): CheckDay => ({ date: c.date, doneIds: [], updatedAt: t })
   return {
     version: 1,
     tasks: restoreList(current.tasks, before.tasks, after.tasks, (t) => t.id, softDelete, now),
@@ -36,5 +37,7 @@ export function restoreSnapshot(current: PlannerData, before: PlannerData, after
     goals: restoreList(current.goals, before.goals, after.goals, (g) => g.id, softDelete, now),
     categories: restoreList(current.categories, before.categories, after.categories, (c) => c.id, softDelete, now),
     notes: restoreList(current.notes, before.notes, after.notes, (n) => n.date, clearNote, now),
+    checkItems: restoreList(current.checkItems, before.checkItems, after.checkItems, (c) => c.id, softDelete, now),
+    checkDays: restoreList(current.checkDays, before.checkDays, after.checkDays, (c) => c.date, clearDay, now),
   }
 }

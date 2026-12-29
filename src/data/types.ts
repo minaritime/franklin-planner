@@ -98,6 +98,36 @@ export interface DayNote {
   readonly updatedAt: number
 }
 
+/** 매일 확인하고 마무리하는 항목 (할일과 별개) */
+export interface CheckItem {
+  readonly id: string
+  readonly title: string
+  /** 나오는 요일 (0=일 ~ 6=토). 없으면 매일 */
+  readonly weekdays?: readonly number[]
+  readonly order: number
+  /** 만든 날. 그 전 날에는 나오지 않는다 */
+  readonly startDate: string
+  readonly updatedAt: number
+  readonly deleted?: boolean
+}
+
+export interface ClosedCheck {
+  readonly id: string
+  readonly title: string
+  readonly done: boolean
+}
+
+export interface CheckDay {
+  /** 날짜가 곧 id */
+  readonly date: string
+  readonly doneIds: readonly string[]
+  /** 하루 마무리를 누른 시각(ms). 없으면 아직 안 닫은 날 */
+  readonly closedAt?: number
+  /** 마무리할 때의 항목. 나중에 항목을 고치거나 지워도 그날 기록은 남는다 */
+  readonly closedItems?: readonly ClosedCheck[]
+  readonly updatedAt: number
+}
+
 export type GoalKind = 'value' | 'goal'
 
 export interface Goal {
@@ -117,6 +147,8 @@ export interface PlannerData {
   readonly notes: readonly DayNote[]
   readonly goals: readonly Goal[]
   readonly categories: readonly Category[]
+  readonly checkItems: readonly CheckItem[]
+  readonly checkDays: readonly CheckDay[]
 }
 
 export const EMPTY_DATA: PlannerData = {
@@ -126,6 +158,8 @@ export const EMPTY_DATA: PlannerData = {
   notes: [],
   goals: [],
   categories: [],
+  checkItems: [],
+  checkDays: [],
 }
 
 export const PRIORITIES: readonly Priority[] = ['A', 'B', 'C']

@@ -16,6 +16,8 @@ const task = (id: string, fields: Partial<Task> = {}): Task => ({
 
 const data: PlannerData = {
   ...EMPTY_DATA,
+  checkItems: [],
+  checkDays: [],
   categories: [
     { id: 'work', name: '학원', color: 'blue', order: 1, updatedAt: 1 },
     { id: 'gone', name: '지운 것', color: 'red', order: 2, updatedAt: 1, deleted: true },

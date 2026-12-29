@@ -194,5 +194,7 @@ export function mergeData(local: PlannerData, remote: PlannerData): PlannerData 
     notes: mergeBy(local.notes, remote.notes, (n) => n.date),
     goals: mergeBy(local.goals, remote.goals, (g) => g.id),
     categories: mergeBy(local.categories, remote.categories, (c) => c.id),
+    checkItems: mergeBy(local.checkItems, remote.checkItems, (c) => c.id),
+    checkDays: mergeBy(local.checkDays, remote.checkDays, (c) => c.date),
   }
 }

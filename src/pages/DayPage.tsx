@@ -1,7 +1,8 @@
-import { LeftOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, Col, DatePicker, Flex, Grid, Row, theme, Typography } from 'antd'
-import dayjs from 'dayjs'
+import { PlusOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, Col, Flex, Grid, Row, theme, Typography } from 'antd'
 import { useMemo, useState } from 'react'
+import UnclosedNotice from '../components/check/UnclosedNotice'
+import DayHeader from '../components/DayHeader'
 import DayMemo from '../components/DayMemo'
 import QuickAdd from '../components/QuickAdd'
 import ItemChip from '../components/calendar/ItemChip'
@@ -22,12 +23,12 @@ import { movedFields } from '../data/eventOps'
 import { toMinutes } from '../data/timeline'
 import { dropSpan } from '../data/timelineDrag'
 import { buildItems } from '../data/calendarItems'
-import { addDays, carriedLongTasks, dDay, overdueTasks, tasksForDay } from '../data/logic'
+import { carriedLongTasks, overdueTasks, tasksForDay } from '../data/logic'
 import { usePlanner } from '../data/store'
 import type { Task } from '../data/types'
 import { navigate } from '../hooks/useHashRoute'
 import { useToday } from '../hooks/useToday'
-import { fromDayjs, longDate, shortDate } from '../utils/format'
+import { shortDate } from '../utils/format'
 
 interface DayPageProps {
   readonly date: string
@@ -39,43 +40,6 @@ const goTo = (date: string): void => navigate({ page: 'day', date })
 
 const hh = (hour: number): string => `${String(Math.min(hour, 23)).padStart(2, '0')}:00`
 const newEvent = (date: string, start: string, end: string): DrawerState => ({ mode: 'create', draft: { kind: 'event', date, start, end } })
-
-function relativeDay(days: number): string {
-  if (days === 1) return '내일'
-  if (days === -1) return '어제'
-  return days > 0 ? `${days}일 뒤` : `${-days}일 전`
-}
-
-function DayHeader({ date, today, onAdd }: { date: string; today: string; onAdd: () => void }) {
-  const isWide = Grid.useBreakpoint().md ?? true
-  return (
-    <Flex justify="space-between" align="center" wrap gap={16} style={{ marginBottom: 24 }}>
-      <Flex align="baseline" gap={8}>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          {longDate(date)}
-        </Typography.Title>
-        {date !== today && (
-          <Typography.Text type="secondary" className="num">
-            {relativeDay(dDay(date, today))}
-          </Typography.Text>
-        )}
-      </Flex>
-      <Flex gap={8} wrap>
-        <Button icon={<LeftOutlined />} aria-label="전날" onClick={() => goTo(addDays(date, -1))} />
-        <Button disabled={date === today} onClick={() => goTo(today)}>
-          오늘
-        </Button>
-        <Button icon={<RightOutlined />} aria-label="다음날" onClick={() => goTo(addDays(date, 1))} />
-        {isWide && (
-          <DatePicker value={dayjs(date)} allowClear={false} onChange={(v) => goTo(fromDayjs(v) ?? date)} style={{ width: 132 }} />
-        )}
-        <Button type="primary" icon={<PlusOutlined />} onClick={onAdd}>
-          장기 할일 추가
-        </Button>
-      </Flex>
-    </Flex>
-  )
-}
 
 function OverdueNotice({ tasks, today }: { tasks: readonly Task[]; today: string }) {
   if (tasks.length === 0) return null
@@ -184,7 +148,12 @@ export default function DayPage({ date }: DayPageProps) {
 
   return (
     <>
-      <DayHeader date={date} today={today} onAdd={() => setForm({ open: true, task: null })} />
+      <DayHeader date={date} today={today} onGo={goTo}>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => setForm({ open: true, task: null })}>
+          장기 할일 추가
+        </Button>
+      </DayHeader>
+      {date === today && <UnclosedNotice today={today} />}
       <OverdueNotice tasks={overdue} today={today} />
       <Row gutter={[24, 16]}>
         <Col xs={24} lg={15}>

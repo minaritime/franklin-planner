@@ -35,7 +35,7 @@ const bottomBar: Finder = byLabel('화면 이동')
 /** 넓은 화면 왼쪽 아래 구석 (? 버튼과 저장 상태) */
 export const corner: Finder = (root) => root.querySelector('.ant-layout-sider [aria-label="사용 설명서"]')?.parentElement ?? null
 
-const MOVE_DESC = '계획, 달력, 목표, 설정 화면으로 옮겨 갑니다.'
+const MOVE_DESC = '계획, 하루 체크, 달력, 목표, 설정 화면으로 옮겨 갑니다.'
 
 export const NAV_NOTES: readonly ScreenNote[] = [
   { title: '화면 바꾸기', desc: MOVE_DESC, find: sideMenu, wideOnly: true },
