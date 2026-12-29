@@ -2,6 +2,7 @@ import { Form, Modal } from 'antd'
 import { useEffect } from 'react'
 import { addTask, editTask } from '../data/actions'
 import type { Task } from '../data/types'
+import EnterSubmit from './EnterSubmit'
 import TaskFormFields, { taskInitialValues, toTaskInput, type TaskFormValues } from './form/TaskFormFields'
 
 interface TaskFormProps {
@@ -38,6 +39,7 @@ export default function TaskForm({ open, task, defaultDate, onClose }: TaskFormP
       destroyOnHidden
       width={480}
     >
+      <EnterSubmit active={open} onSubmit={submit} />
       <Form form={form} layout="vertical" requiredMark={false} style={{ marginTop: 16 }}>
         <TaskFormFields form={form} requireDue={task === null} taskId={task?.id} onSubmit={() => void submit()} />
       </Form>

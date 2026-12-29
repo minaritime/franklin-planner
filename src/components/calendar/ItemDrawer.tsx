@@ -4,6 +4,7 @@ import { addEvent, addTask, changeStatus, editTask, removeEvent, updateEvent } f
 import type { CalItem } from '../../data/calendarItems'
 import { usePlanner } from '../../data/store'
 import { PREF_KEYS, readPref, writePref, isOptionalString } from '../../hooks/usePref'
+import EnterSubmit from '../EnterSubmit'
 import EventFormFields, { applyQuickToEvent, eventInitialValues, toEventFields, type EventFormValues } from '../form/EventFormFields'
 import QuickLine from '../form/QuickLine'
 import TaskFormFields, { applyQuickToTask, taskInitialValues, toTaskInput, type TaskFormValues } from '../form/TaskFormFields'
@@ -172,6 +173,7 @@ export default function ItemDrawer({ state, today, onChange, onOpenDay }: ItemDr
 
   const form = editing && (
     <>
+      <EnterSubmit onSubmit={save} />
       {state.mode === 'create' && !state.draft.project && !state.draft.parentId && (
         <Segmented block options={KIND_OPTIONS} value={kind} onChange={setKind} style={{ marginBottom: 20 }} aria-label="종류" />
       )}

@@ -87,6 +87,8 @@ export interface Category {
   readonly name: string
   readonly color: CategoryColor
   readonly order: number
+  /** 'check' 면 하루 체크 전용. 할일·일정·달력의 분류 목록에는 안 나온다 */
+  readonly scope?: 'check'
   readonly updatedAt: number
   readonly deleted?: boolean
 }
@@ -102,7 +104,7 @@ export interface DayNote {
 export interface CheckItem {
   readonly id: string
   readonly title: string
-  /** 하루 체크 전용 분류 이름. 할일·일정의 분류(Category)와 별개고, 없으면 '분류 없음' */
+  /** 하루 체크 전용 분류(scope 가 'check' 인 Category)의 이름. 없으면 '분류 없음' */
   readonly group?: string
   /** 나오는 요일 (0=일 ~ 6=토). 없으면 매일 */
   readonly weekdays?: readonly number[]

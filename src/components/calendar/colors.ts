@@ -18,5 +18,6 @@ export function categoryColor(categories: readonly Category[], id: string | unde
   return id ? categories.find((c) => c.id === id && !c.deleted)?.color : undefined
 }
 
+/** 할일·일정에 붙이는 분류 (하루 체크 전용은 뺀다) */
 export const liveCategories = (categories: readonly Category[]): Category[] =>
-  categories.filter((c) => !c.deleted).sort((a, b) => a.order - b.order)
+  categories.filter((c) => !c.deleted && c.scope === undefined).sort((a, b) => a.order - b.order)

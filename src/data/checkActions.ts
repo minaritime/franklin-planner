@@ -1,4 +1,4 @@
-import { ALL_WEEKDAYS, closeDay, liveCheckItems, moveGroup, renameGroup, reopenDay, reorderChecks, toggleCheck } from './dailyCheck'
+import { ALL_WEEKDAYS, closeDay, groupNames, liveCheckItems, putGroups, removeGroup, renameGroup, reopenDay, reorderChecks, toggleCheck } from './dailyCheck'
 import { newId, todayString } from './logic'
 import { commit } from './store'
 
@@ -11,7 +11,7 @@ export interface CheckItemInput {
 /** 모든 요일이면 비워서 '매일'로 둔다 */
 const normalize = ({ title, group, weekdays }: CheckItemInput) => ({
   title: title.trim(),
-  group: group?.trim() || undefined,
+  group: group || undefined,
   weekdays: weekdays.length === ALL_WEEKDAYS.length ? undefined : weekdays,
 })
 
@@ -20,7 +20,7 @@ export function saveCheckItem(id: string | null, input: CheckItemInput): void {
     const updatedAt = Date.now()
     const fields = normalize(input)
     if (id !== null) return { ...d, checkItems: d.checkItems.map((c) => (c.id === id ? { ...c, ...fields, updatedAt } : c)) }
-    const order = liveCheckItems(d.checkItems).reduce((m, c) => Math.max(m, c.order), 0) + 1
+    const order = liveCheckItems(d).reduce((m, c) => Math.max(m, c.order), 0) + 1
     return { ...d, checkItems: [...d.checkItems, { ...fields, id: newId(), order, startDate: todayString(), updatedAt }] }
   })
 }
@@ -36,13 +36,20 @@ export function reorderCheckItems(orderedIds: readonly string[]): void {
   commit((d) => ({ ...d, checkItems: reorderChecks(d.checkItems, orderedIds, Date.now()) }))
 }
 
-export function moveCheckGroup(name: string, step: -1 | 1): void {
-  commit((d) => ({ ...d, checkItems: moveGroup(d.checkItems, name, step, Date.now()) }))
+export function addCheckGroup(name: string): void {
+  commit((d) => ({ ...d, categories: putGroups(d.categories, [...groupNames(d), name.trim()], Date.now()) }))
 }
 
-/** to 가 비면 분류만 없앤다 */
-export function renameCheckGroup(from: string, to: string | undefined): void {
-  commit((d) => ({ ...d, checkItems: renameGroup(d.checkItems, from, to?.trim() || undefined, Date.now()) }))
+export function reorderCheckGroups(names: readonly string[]): void {
+  commit((d) => ({ ...d, categories: putGroups(d.categories, names, Date.now()) }))
+}
+
+export function renameCheckGroup(from: string, to: string): void {
+  commit((d) => renameGroup(d, from, to.trim(), Date.now()))
+}
+
+export function removeCheckGroup(name: string): void {
+  commit((d) => removeGroup(d, name, Date.now()))
 }
 
 export function toggleDayCheck(date: string, id: string): void {

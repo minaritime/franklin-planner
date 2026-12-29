@@ -128,6 +128,6 @@ export function moveTaskBy(tasks: readonly Task[], id: string, delta: number, ti
 }
 
 export function nextCategoryColor(categories: readonly Category[]): CategoryColor {
-  const used = new Set(categories.filter((c) => !c.deleted).map((c) => c.color))
+  const used = new Set(categories.filter((c) => !c.deleted && c.scope === undefined).map((c) => c.color))
   return CATEGORY_COLORS.find((c) => !used.has(c)) ?? CATEGORY_COLORS[categories.length % CATEGORY_COLORS.length]
 }

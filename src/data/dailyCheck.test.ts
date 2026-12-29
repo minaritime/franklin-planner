@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { checksForDay, closeDay, groupChecks, liveCheckItems, moveGroup, needsClosing, recentDays, renameGroup, reopenDay, reorderChecks, toggleCheck, weekdayLabel } from './dailyCheck'
+import { checksForDay, closeDay, groupChecks, groupNames, liveCheckItems, needsClosing, putGroups, recentDays, removeGroup, renameGroup, reopenDay, reorderChecks, toggleCheck, weekdayLabel } from './dailyCheck'
+import { liveCategories } from '../components/calendar/colors'
 import { mergeData } from './logic'
-import { EMPTY_DATA, type CheckItem, type PlannerData } from './types'
+import { EMPTY_DATA, type Category, type CheckItem, type PlannerData } from './types'
 import { restoreSnapshot } from './undo'
 import { parsePlannerData } from './validate'
 
@@ -56,23 +57,32 @@ describe('하루 체크', () => {
 })
 
 describe('하루 체크 분류', () => {
-  const items = [item('a', 1), item('b', 2, { group: '수업' }), item('c', 3, { group: '퇴근' }), item('d', 4, { group: '수업' })]
-  const shape = (list: readonly CheckItem[]) => groupChecks(liveCheckItems(list)).map((g) => [g.name, g.items.map((i) => i.id).join('')])
+  const checkItems = [item('a', 1), item('b', 2, { group: '수업' }), item('c', 3, { group: '퇴근' }), item('d', 4, { group: '수업' })]
+  const work: Category = { id: 'w', name: '학원', color: 'blue', order: 1, updatedAt: 1 }
+  const data: PlannerData = { ...EMPTY_DATA, checkItems, categories: [work] }
+  const shape = (d: PlannerData) => groupChecks(liveCheckItems(d)).map((g) => [g.name, g.items.map((i) => i.id).join('')])
 
-  it('분류끼리 모으고 분류 없음은 맨 끝에 둔다', () => {
-    expect(shape(items)).toEqual([['수업', 'bd'], ['퇴근', 'c'], [undefined, 'a']])
+  it('등록한 순서대로 모으고, 분류 없음은 맨 끝에 둔다', () => {
+    expect(shape(data)).toEqual([['수업', 'bd'], ['퇴근', 'c'], [undefined, 'a']])
+    const ordered = { ...data, categories: putGroups(data.categories, ['퇴근', '빈 분류', '수업'], 9) }
+    expect(groupNames(ordered)).toEqual(['퇴근', '빈 분류', '수업'])
+    expect(shape(ordered)).toEqual([['퇴근', 'c'], ['수업', 'bd'], [undefined, 'a']])
+    expect(putGroups(ordered.categories, ['퇴근', '빈 분류', '수업'], 10)).toEqual(ordered.categories)
   })
 
-  it('분류를 위아래로 옮기되 분류 없음 아래로는 안 간다', () => {
-    expect(shape(moveGroup(items, '퇴근', -1, 9))).toEqual([['퇴근', 'c'], ['수업', 'bd'], [undefined, 'a']])
-    expect(moveGroup(items, '퇴근', 1, 9)).toBe(items)
+  it('할일·일정의 분류와 섞이지 않는다', () => {
+    const categories = putGroups([work], ['학원', '수업'], 9)
+    expect(liveCategories(categories)).toEqual([work])
+    expect(groupNames({ categories: [work], checkItems: [] })).toEqual([])
+    expect(removeGroup({ ...data, categories }, '학원', 10).categories[0]).toBe(work)
   })
 
-  it('이름을 바꾸거나 분류를 없애도 항목과 마무리한 날의 기록은 남는다', () => {
-    expect(shape(renameGroup(items, '수업', '수업 끝', 9))[0]).toEqual(['수업 끝', 'bd'])
-    expect(liveCheckItems(renameGroup(items, '수업', undefined, 9))).toHaveLength(4)
-    const data = { ...base, checkItems: items }
-    const closed = { ...data, checkItems: renameGroup(items, '수업', '다른 이름', 10), checkDays: closeDay(data, DAY, 9) }
+  it('이름을 바꾸거나 지워도 항목과 마무리한 날의 기록은 남는다', () => {
+    expect(shape(renameGroup(data, '수업', '수업 끝', 9))[0]).toEqual(['수업 끝', 'bd'])
+    const removed = removeGroup(renameGroup(data, '수업', '수업 끝', 9), '수업 끝', 10)
+    expect(groupNames(removed)).toEqual(['퇴근'])
+    expect(shape(removed)).toEqual([['퇴근', 'c'], [undefined, 'abd']])
+    const closed = renameGroup({ ...data, checkDays: closeDay(data, DAY, 9) }, '수업', '다른 이름', 10)
     expect(checksForDay(closed, DAY).items[0].group).toBe('수업')
   })
 })

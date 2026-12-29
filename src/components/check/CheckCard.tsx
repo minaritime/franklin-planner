@@ -38,6 +38,8 @@ function CloseRow({ day }: { day: DayChecks }) {
         description="그대로 마무리할까요?"
         okText="마무리"
         cancelText="취소"
+        okButtonProps={{ autoFocus: true }}
+        destroyOnHidden
         disabled={left === 0}
         onConfirm={() => finishDay(day.date)}
       >

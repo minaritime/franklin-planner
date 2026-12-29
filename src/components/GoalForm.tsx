@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { removeGoal, saveGoal } from '../data/actions'
 import type { Goal, GoalKind } from '../data/types'
 import { fromDayjs, toDayjs } from '../utils/format'
+import EnterSubmit from './EnterSubmit'
 
 export type GoalDraft = { readonly goal: Goal } | { readonly kind: GoalKind }
 
@@ -59,6 +60,7 @@ export default function GoalForm({ draft, onClose }: GoalFormProps) {
       destroyOnHidden
       width={480}
     >
+      <EnterSubmit active={draft !== null} onSubmit={submit} />
       <Form form={form} layout="vertical" requiredMark={false} style={{ marginTop: 16 }}>
         <Form.Item name="kind" label="종류">
           <Segmented block options={KIND_OPTIONS} />

@@ -104,6 +104,8 @@ export function buildSampleData(day: string): PlannerData {
     categories: [
       { id: WORK, name: '학원', color: 'blue', order: 1, updatedAt: 0 },
       { id: ME, name: '개인', color: 'green', order: 2, updatedAt: 0 },
+      { id: 'sample-check-cat-1', name: '수업 마무리', color: 'blue', order: 1, scope: 'check', updatedAt: 0 },
+      { id: 'sample-check-cat-2', name: '퇴근 전', color: 'blue', order: 2, scope: 'check', updatedAt: 0 },
     ],
   }
 }

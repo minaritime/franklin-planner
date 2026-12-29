@@ -5,6 +5,7 @@ import { delegate, forward } from '../data/actions'
 import { addDays } from '../data/logic'
 import type { Task } from '../data/types'
 import { fromDayjs } from '../utils/format'
+import EnterSubmit from './EnterSubmit'
 
 export type TaskAction = { readonly kind: 'forward' | 'delegate'; readonly task: Task }
 
@@ -21,6 +22,10 @@ function nextMonday(date: string): string {
 
 function ForwardBody({ task, onDone }: { task: Task; onDone: () => void }) {
   const [target, setTarget] = useState(addDays(task.date, 1))
+  const submit = (): void => {
+    forward(task.id, target)
+    onDone()
+  }
   const quick = [
     { label: '내일', date: addDays(task.date, 1) },
     { label: '모레', date: addDays(task.date, 2) },
@@ -28,6 +33,7 @@ function ForwardBody({ task, onDone }: { task: Task; onDone: () => void }) {
   ]
   return (
     <Flex vertical gap={16} style={{ marginTop: 16 }}>
+      <EnterSubmit onSubmit={submit} />
       <Flex gap={8} wrap>
         {quick.map((q) => (
           <Button key={q.label} type={q.date === target ? 'primary' : 'default'} ghost={q.date === target} onClick={() => setTarget(q.date)}>
@@ -43,13 +49,7 @@ function ForwardBody({ task, onDone }: { task: Task; onDone: () => void }) {
       />
       <Flex justify="end" gap={8}>
         <Button onClick={onDone}>취소</Button>
-        <Button
-          type="primary"
-          onClick={() => {
-            forward(task.id, target)
-            onDone()
-          }}
-        >
+        <Button type="primary" onClick={submit}>
           미루기
         </Button>
       </Flex>
@@ -66,7 +66,8 @@ function DelegateBody({ task, onDone }: { task: Task; onDone: () => void }) {
   }
   return (
     <Flex vertical gap={16} style={{ marginTop: 16 }}>
-      <Input autoFocus placeholder="누구에게" value={who} maxLength={40} onChange={(e) => setWho(e.target.value)} onPressEnter={submit} />
+      <EnterSubmit onSubmit={submit} />
+      <Input autoFocus placeholder="누구에게" value={who} maxLength={40} onChange={(e) => setWho(e.target.value)} />
       <Flex justify="end" gap={8}>
         <Button onClick={onDone}>취소</Button>
         <Button type="primary" disabled={!who.trim()} onClick={submit}>

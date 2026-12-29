@@ -1,12 +1,13 @@
 import { Col, Flex, Row } from 'antd'
 import { useMemo, useState } from 'react'
 import CheckCard from '../components/check/CheckCard'
+import CheckGroupsCard from '../components/check/CheckGroupsCard'
 import CheckItemModal from '../components/check/CheckItemModal'
 import CheckItemsCard from '../components/check/CheckItemsCard'
 import RecentDaysCard from '../components/check/RecentDaysCard'
 import UnclosedNotice from '../components/check/UnclosedNotice'
 import DayHeader from '../components/DayHeader'
-import { checksForDay, groupChecks, liveCheckItems, recentDays } from '../data/dailyCheck'
+import { checksForDay, groupNames, liveCheckItems, recentDays } from '../data/dailyCheck'
 import { usePlanner } from '../data/store'
 import type { CheckItem } from '../data/types'
 import { navigate } from '../hooks/useHashRoute'
@@ -26,8 +27,8 @@ export default function CheckPage({ date }: { date: string }) {
   const data = usePlanner()
   const today = useToday()
   const [modal, setModal] = useState<ModalState>({ open: false, item: null, turn: 0 })
-  const items = useMemo(() => liveCheckItems(data.checkItems), [data.checkItems])
-  const groups = useMemo(() => groupChecks(items).flatMap((g) => g.name ?? []), [items])
+  const items = useMemo(() => liveCheckItems(data), [data])
+  const groups = useMemo(() => groupNames(data), [data])
   const openModal = (item: CheckItem | null, group?: string): void => setModal((m) => ({ open: true, item, group, turn: m.turn + 1 }))
 
   return (
@@ -41,6 +42,7 @@ export default function CheckPage({ date }: { date: string }) {
         <Col xs={24} lg={9}>
           <Flex vertical gap={16}>
             <RecentDaysCard days={recentDays(data, today)} selected={date} onPick={goTo} />
+            <CheckGroupsCard names={groups} items={items} />
             <CheckItemsCard items={items} onAdd={(group) => openModal(null, group)} onEdit={(item) => openModal(item)} />
           </Flex>
         </Col>

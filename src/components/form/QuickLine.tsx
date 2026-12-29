@@ -41,6 +41,7 @@ export default function QuickLine({ today, onFill }: QuickLineProps) {
           value={text}
           placeholder="내일 4시 가나연 상담 30분"
           aria-label="한 줄 입력"
+          data-own-enter
           maxLength={200}
           onChange={(e) => setText(e.target.value)}
           onPressEnter={(e) => {

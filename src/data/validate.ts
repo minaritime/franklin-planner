@@ -106,6 +106,7 @@ export function isCategory(v: unknown): v is Category {
     isStr(v.name) &&
     v.name.trim() !== '' &&
     COLORS.has(v.color as string) &&
+    (v.scope === undefined || v.scope === 'check') &&
     isNum(v.order) &&
     isNum(v.updatedAt) &&
     optBool(v.deleted)
